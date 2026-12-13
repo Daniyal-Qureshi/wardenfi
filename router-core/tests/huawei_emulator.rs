@@ -144,6 +144,14 @@ async fn login(
         .into_response()
 }
 
+async fn logout(State(panel): State<Shared>, headers: HeaderMap) -> &'static str {
+    let mut panel = panel.lock().expect("panel lock");
+    if panel.logged_in(&headers) {
+        panel.session_id = None;
+    }
+    LOGIN_PAGE
+}
+
 async fn lan_devices(State(panel): State<Shared>, headers: HeaderMap) -> String {
     let panel = panel.lock().expect("panel lock");
     if !panel.logged_in(&headers) {
@@ -254,6 +262,7 @@ async fn start(panel: Panel) -> (String, Shared) {
     let app = axum::Router::new()
         .route("/asp/GetRandCount.asp", post(rand_count))
         .route("/login.cgi", post(login))
+        .route("/logout.cgi", post(logout))
         .route("/html/bbsp/common/GetLanUserDevInfo.asp", post(lan_devices))
         .route("/html/bbsp/macfilter/macfilter.asp", get(mac_filter_page))
         .route("/add.cgi", post(add_entry))
@@ -448,4 +457,17 @@ async fn session_logs_in_again_when_the_router_drops_it() {
         .lock()
         .expect("panel lock")
         .filter_has("aa:bb:cc:00:00:02"));
+}
+
+#[tokio::test]
+async fn logging_out_frees_the_admin_session() {
+    let (router, panel) = logged_in_router().await;
+    router.logout().await.expect("logout");
+    assert_eq!(panel.lock().expect("panel lock").session_id, None);
+    let result = router.devices().await;
+    assert!(
+        matches!(result, Err(RouterError::SessionExpired)),
+        "{result:?}"
+    );
+    router.logout().await.expect("logging out twice is fine");
 }

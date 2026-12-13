@@ -10,6 +10,8 @@
 //!   `macfilter.asp` lists entries as `new stMacFilter(domain, mac)` and holds a
 //!   CSRF token in `<input id="hwonttoken">`; `add.cgi` adds an entry and
 //!   `del.cgi` removes one.
+//! - Logout: POST `/logout.cgi`. The router allows one admin session at a
+//!   time and otherwise keeps it reserved for about 5 minutes.
 //!
 //! This firmware does not report per-device speed or data totals, only
 //! per-LAN-port counters, so those capabilities are off.
@@ -28,6 +30,7 @@ const MAC_FILTER_ADD: &str = concat!(
     "&RequestFile=html/bbsp/macfilter/macfilter.asp"
 );
 const MAC_FILTER_DEL: &str = "/del.cgi?RequestFile=html/bbsp/macfilter/macfilter.asp";
+const LOGOUT_PATH: &str = "/logout.cgi?RequestFile=html/logout.html";
 
 /// Adapter for Huawei ONT admin panels (see the module docs for the endpoints).
 pub struct HuaweiRouter {
@@ -186,6 +189,19 @@ impl Router for HuaweiRouter {
             Err(RouterError::SessionExpired) => Err(RouterError::Auth),
             Err(e) => Err(e),
         }
+    }
+
+    async fn logout(&self) -> Result<()> {
+        let Ok(cookie) = self.session_cookie() else {
+            return Ok(()); // Not logged in.
+        };
+        self.mark_logged_out();
+        self.client
+            .post(self.url(LOGOUT_PATH))
+            .header(COOKIE, cookie)
+            .send()
+            .await?;
+        Ok(())
     }
 
     async fn devices(&self) -> Result<Vec<Device>> {

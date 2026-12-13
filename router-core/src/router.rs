@@ -126,6 +126,13 @@ pub trait Router: Send + Sync {
     /// router applied the change and return [`RouterError::Refused`] if not.
     async fn set_blocked(&self, mac: &str, blocked: bool) -> Result<()>;
 
+    /// End the admin session, so the router's admin page (which often allows
+    /// only one session at a time) is free straight away instead of after the
+    /// router's timeout. Logging out when not logged in is not an error.
+    async fn logout(&self) -> Result<()> {
+        Ok(())
+    }
+
     /// Cap a device's speed, or remove the cap with `None`.
     async fn set_speed_limit(&self, _mac: &str, _kbps: Option<u32>) -> Result<()> {
         Err(RouterError::Unsupported("speed limit"))

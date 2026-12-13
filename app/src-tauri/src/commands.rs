@@ -39,9 +39,8 @@ pub async fn login(
 
 #[tauri::command]
 pub async fn logout(state: State<'_, AppState>) -> CmdResult {
-    // Lift the app's own blocks while we can still talk to the router.
-    poll::release_app_blocks(&state).await;
-    *state.session.write().await = None;
+    // Lift the app's own blocks and log out of the router.
+    poll::disconnect(&state).await;
     state.devices.lock().await.clear();
     state.set_status("Not logged in").await;
     store::forget_login();

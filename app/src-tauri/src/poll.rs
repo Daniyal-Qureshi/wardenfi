@@ -222,24 +222,48 @@ pub async fn release_app_blocks(state: &AppState) {
     store::save_runtime(state).await;
 }
 
-/// Quit, lifting the app's own blocks first (giving up after a few seconds if
-/// the router doesn't answer; they are then lifted on the next launch).
+/// Let go of the router: lift the app's own blocks, then log out so the
+/// router's single admin session is free for someone else right away.
+pub async fn disconnect(state: &AppState) {
+    release_app_blocks(state).await;
+    // Take the session out first, so the poll loop can't log back in.
+    let session = state.session.write().await.take();
+    if let Some(session) = session {
+        let _ = session.logout().await;
+    }
+}
+
+/// Quit, letting go of the router first (giving up after a few seconds if it
+/// doesn't answer; blocks left behind are then lifted on the next launch).
 pub fn quit(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>().inner().clone();
         state.quitting.store(true, Ordering::Relaxed);
-        let _ = tokio::time::timeout(Duration::from_secs(6), release_app_blocks(&state)).await;
+        let _ = tokio::time::timeout(Duration::from_secs(6), disconnect(&state)).await;
         app.exit(0);
     });
 }
 
 #[cfg(test)]
 mod tests {
-    use super::trust_this_computer;
+    use super::{disconnect, trust_this_computer};
     use crate::testutil::{self, PHONE};
     use router_core::RouterError;
     use std::sync::atomic::Ordering;
+
+    /// Quitting or logging out frees the router's admin session at once.
+    #[tokio::test]
+    async fn disconnecting_logs_out_of_the_router() {
+        let (state, router) = testutil::logged_in().await;
+        assert!(router.logged_in.load(Ordering::Relaxed));
+        disconnect(&state).await;
+        assert!(!router.logged_in.load(Ordering::Relaxed));
+        assert!(
+            state.session.read().await.is_none(),
+            "poll loop can't log back in"
+        );
+    }
 
     #[tokio::test]
     async fn the_computer_running_the_app_is_trusted_automatically() {

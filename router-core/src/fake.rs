@@ -14,6 +14,8 @@ pub struct FakeRouter {
     pub reject_password: AtomicBool,
     /// When set, the next `devices` call reports an expired session once.
     pub expire_session: AtomicBool,
+    /// Set by `login`, cleared by `logout`.
+    pub logged_in: AtomicBool,
 }
 
 impl FakeRouter {
@@ -72,6 +74,12 @@ impl Router for FakeRouter {
         if self.reject_password.load(Ordering::Relaxed) {
             return Err(RouterError::Auth);
         }
+        self.logged_in.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    async fn logout(&self) -> Result<()> {
+        self.logged_in.store(false, Ordering::Relaxed);
         Ok(())
     }
 

@@ -2,6 +2,14 @@
 
 Each section below becomes the notes of its GitHub release.
 
+## [Unreleased]
+
+### Fixed
+
+- Quitting WardenFi or logging out now logs out of the router too. Most
+  routers allow one admin session at a time, so before this the router's admin
+  page stayed locked for about 5 minutes after the app closed.
+
 ## [0.1.0]
 
 First release of WardenFi: a small app that sits in your menu bar (or system

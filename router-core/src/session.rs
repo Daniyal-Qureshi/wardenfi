@@ -58,6 +58,11 @@ impl Session {
             .await
     }
 
+    /// See [`Router::logout`].
+    pub async fn logout(&self) -> Result<()> {
+        self.router.logout().await
+    }
+
     /// See [`Router::devices`].
     pub async fn devices(&self) -> Result<Vec<Device>> {
         match self.router.devices().await {
