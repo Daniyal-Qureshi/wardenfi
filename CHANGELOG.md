@@ -28,8 +28,13 @@ isn't signed with a paid Apple or Microsoft certificate yet:
 - **Windows:** if SmartScreen says "Windows protected your PC", click **More
   info → Run anyway**. WardenFi uses Microsoft Edge WebView2, which Windows
   10 and 11 already have.
-- **Linux:** run `chmod +x WardenFi_0.1.0_amd64.AppImage`, then open it. Your
-  desktop needs a system tray; on GNOME, install the "AppIndicator and
+- **Linux:** for the AppImage, run `chmod +x WardenFi_0.1.0_amd64.AppImage`,
+  then open it. To install the `.deb`, run
+  `sudo apt install ./WardenFi_0.1.0_amd64.deb` (the `./` matters) and remove
+  it later with `sudo apt remove warden-fi`. For the `.rpm`, use
+  `sudo dnf install ./WardenFi-0.1.0-1.x86_64.rpm`. Needs Ubuntu 22.04 or a
+  distribution of the same age or newer, on a 64-bit Intel/AMD PC. Your desktop
+  needs a system tray; on GNOME without one, install the "AppIndicator and
   KStatusNotifierItem Support" extension.
 
 To check a download, compare its SHA-256 with `SHA256SUMS.txt` from the
@@ -71,8 +76,9 @@ Have a different router? See CONTRIBUTING.md for how to add one.
 - Only one router model is supported so far.
 - The HG8546M doesn't report per-device speed or data use, so speeds show "—"
   and usage rules can't fire on it.
-- **Windows and Linux builds are new.** They're built and tested automatically,
-  but so far only the Mac app has been tried on a real router.
+- **Windows and Linux builds are new.** Their tests pass and the Linux app
+  installs and starts on a clean Ubuntu, but so far only the Mac app has been
+  tried on a real router.
 - On Linux, clicking the tray icon opens its menu instead of the panel (a
   limit of Linux tray icons). Choose **Open WardenFi** for the full window.
 - Windows shows the number of online devices in the icon's tooltip rather than
