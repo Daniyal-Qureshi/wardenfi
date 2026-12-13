@@ -32,7 +32,7 @@ pub async fn step(
     let weekday = now.weekday().num_days_from_sunday() as u8;
     let minute = (now.hour() * 60 + now.minute()) as u16;
     let meetings = state.meetings.lock().await.clone();
-    let trusted = state.engine.lock().await.whitelist.clone();
+    let trusted = state.trusted.lock().await.clone();
     let this_ip = state.this_ip.lock().await.clone();
     let mut control = state.meeting.lock().await;
 
@@ -179,7 +179,7 @@ mod tests {
     #[tokio::test]
     async fn trusted_devices_and_this_computer_are_never_blocked() {
         let (state, router) = testutil::logged_in().await;
-        state.engine.lock().await.whitelist.insert(TV.into());
+        state.trusted.lock().await.insert(TV.into());
         *state.this_ip.lock().await = Some("192.168.100.10".into()); // the phone's IP
         let now = Local::now();
         state.meeting.lock().await.now_until = Some(now + Duration::minutes(30));

@@ -1,4 +1,4 @@
-// Full window: login, device table, rules, meetings and activity log.
+// Full window: login, device table, meetings and activity log.
 // Shared helpers (invoke, $, rate, esc, displayName, isUp…) are in common.js.
 
 // ---------- dialogs ----------
@@ -67,7 +67,6 @@ async function rename(mac, current) {
 let lastSnapshot = null;
 
 let whitelist = new Set();
-let rules = [];
 let meetings = [];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const toMin = (hhmm) => {
@@ -154,7 +153,7 @@ function render(snap) {
           <td class="num">${caps.totals ? bytes(d.down_total_bytes + d.up_total_bytes) : "—"}</td>
           <td>${status}</td>
           <td><div class="actions">
-            <button class="star ${safe ? "on" : ""}" title="${safe ? "Trusted: rules never block this device" : "Mark as trusted"}" data-act="trust" data-mac="${esc(d.mac)}">★</button>
+            <button class="star ${safe || me ? "on" : ""}" title="${me ? "This computer is always trusted" : safe ? "Trusted: meetings never block this device" : "Mark as trusted"}" data-act="trust" data-mac="${esc(d.mac)}" ${me ? "disabled" : ""}>★</button>
             ${limitBtn}${blockBtn}
           </div></td>
         </tr>`;
@@ -208,7 +207,7 @@ function renderMeetings() {
               ? `blocks everyone${n ? ` except ${n} device${n > 1 ? "s" : ""}` : ""}`
               : `blocks ${n} selected device${n === 1 ? "" : "s"}`;
           return `
-            <div class="rule">
+            <div class="item">
               <div>
                 <p><b>${esc(m.name)}</b></p>
                 <p class="sub">${days} · ${fmtMin(m.start_min)}–${fmtMin(m.end_min)} · ${who}</p>
@@ -221,31 +220,6 @@ function renderMeetings() {
         })
         .join("")
     : `<p class="muted">No meeting schedules yet.</p>`;
-}
-
-function renderRules() {
-  $("rules").innerHTML = rules.length
-    ? rules
-        .map((r) => {
-          const what =
-            r.metric === "down_rate"
-              ? `download ≥ ${(r.threshold / 125000).toFixed(1)} Mbps`
-              : `total data ≥ ${(r.threshold / 1e9).toFixed(1)} GB`;
-          const act = r.action.type === "block" ? "block" : `limit to ${r.action.kbps} kbps`;
-          return `
-            <div class="rule">
-              <div>
-                <p><b>${esc(r.name)}</b></p>
-                <p class="sub">If ${what} for ${r.for_secs}s → ${act} for ${r.duration_mins} min</p>
-              </div>
-              <div class="actions">
-                <label class="sub"><input type="checkbox" data-rule-toggle="${r.id}" ${r.enabled ? "checked" : ""}/> on</label>
-                <button class="small ghost" data-rule-delete="${r.id}">Delete</button>
-              </div>
-            </div>`;
-        })
-        .join("")
-    : `<p class="muted">No rules yet.</p>`;
 }
 
 async function refreshLog() {
@@ -322,45 +296,6 @@ $("devices").addEventListener("click", (ev) => {
       break;
     }
   }
-});
-
-$("rules").addEventListener("change", async (ev) => {
-  const id = ev.target.dataset.ruleToggle;
-  if (!id) return;
-  const r = rules.find((r) => r.id === Number(id));
-  r.enabled = ev.target.checked;
-  await invoke("save_rules", { rules });
-});
-
-$("rules").addEventListener("click", async (ev) => {
-  const id = ev.target.dataset.ruleDelete;
-  if (!id) return;
-  rules = rules.filter((r) => r.id !== Number(id));
-  await invoke("save_rules", { rules });
-  renderRules();
-});
-
-$("rule-form").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const metric = $("r-metric").value;
-  const value = parseFloat($("r-threshold").value);
-  const rule = {
-    id: Math.max(0, ...rules.map((r) => r.id)) + 1,
-    name: $("r-name").value.trim(),
-    enabled: true,
-    metric,
-    threshold: Math.round(metric === "down_rate" ? value * 125000 : value * 1e9),
-    for_secs: parseInt($("r-for").value, 10) || 0,
-    action:
-      $("r-action").value === "block"
-        ? { type: "block" }
-        : { type: "limit", kbps: parseInt($("r-kbps").value, 10) },
-    duration_mins: parseInt($("r-duration").value, 10) || 1,
-  };
-  rules.push(rule);
-  await invoke("save_rules", { rules });
-  renderRules();
-  ev.target.reset();
 });
 
 $("meetings").addEventListener("change", async (ev) => {
@@ -445,11 +380,9 @@ $("logout-btn").addEventListener("click", () => act(() => invoke("logout")));
 // ---------- start ----------
 
 (async () => {
-  rules = await invoke("get_rules");
   meetings = await invoke("get_meetings");
   renderMeetings();
   whitelist = new Set(await invoke("get_whitelist"));
-  renderRules();
   render(await invoke("get_snapshot"));
   refreshLog();
   await listen("snapshot", (ev) => {

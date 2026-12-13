@@ -2,7 +2,7 @@
 
 A menu-bar app for macOS (and a system-tray app for Windows and Linux) that
 logs in to your router's admin panel, shows who is connected, and blocks
-devices: by hand, by usage rules, or automatically during meetings.
+devices: by hand, or automatically during meetings.
 
 > **Status: early.** One router family is supported so far (Huawei fiber
 > modems such as the HG8546M). Adding your router is the most useful
@@ -34,10 +34,8 @@ system.
   start one now. Online devices are blocked, and a panel pops up so you can
   **Allow** anyone who should stay online. Everything is unblocked when the
   meeting ends.
-- **Usage rules**, for example "if a device downloads over 5 Mbps for a minute,
-  block it for 10 minutes". This needs a router that reports per-device speed.
-- **Trusted devices (★)** are never blocked automatically. Neither is the Mac
-  the app runs on.
+- **Trusted devices (★)** are never blocked by meetings. Neither is the
+  computer the app runs on.
 - **Stays logged in.** The login is kept in the system password store
   (Keychain on Mac), and the app logs back in when the router ends the session.
 - **Safe by default.** A wrong password stops the app from retrying, so the
@@ -89,13 +87,12 @@ router-core/        Rust library, no UI
   huawei.rs         Huawei ONT adapter: login, device list, MAC-filter blocking
   detect.rs         Recognise the router brand from its admin page
   session.rs        Log back in when the router ends the session
-  rules.rs          Usage rules engine (pure, time passed in)
   schedule.rs       Meeting schedules (pure)
   presence.rs       Check whether a device really answers on the network
   fake.rs           In-memory router for tests (feature "fake", never shipped)
 cli/                wardenfi-cli, for testing adapters from a terminal
 app/src-tauri/src/  The desktop app
-  poll.rs           Background loop: poll, apply rules and meetings, back-off
+  poll.rs           Background loop: poll, run meetings, back-off
   meeting.rs        Meeting mode
   store.rs          Keychain login, settings.json, runtime.json
   tray.rs           Menu-bar icon, panel and window handling
@@ -110,14 +107,14 @@ router-core/tests/  The Huawei adapter against an emulated router over real HTTP
 ```
 
 Every router is an adapter implementing the `Router` trait. The app only talks
-to the trait, so adding a router never touches the UI, rules or meetings.
+to the trait, so adding a router never touches the UI or meetings.
 
 ### What the app stores
 
 | What | Where |
 |---|---|
 | Router login | The system's password store, as `wardenfi` / `router-login`: macOS Keychain, Windows Credential Manager or the Linux Secret Service |
-| Rules, trusted devices, meetings | `settings.json` in the app's data folder: `~/Library/Application Support/app.wardenfi.desktop/` on Mac, `%APPDATA%\app.wardenfi.desktop\` on Windows, `~/.local/share/app.wardenfi.desktop/` on Linux |
+| Trusted devices, meetings | `settings.json` in the app's data folder: `~/Library/Application Support/app.wardenfi.desktop/` on Mac, `%APPDATA%\app.wardenfi.desktop\` on Windows, `~/.local/share/app.wardenfi.desktop/` on Linux |
 | Blocks the app applied itself | `…/runtime.json`, so they can be lifted after a crash |
 | Device nicknames | the app's local storage |
 
@@ -125,7 +122,7 @@ Nothing is sent anywhere except to your router.
 
 ## Known limitations
 
-- The app must be running for meetings and rules to take effect.
+- The app must be running for meetings to take effect.
 - Most routers allow one admin session at a time. If someone else uses the
   admin page, the app pauses for 2 minutes instead of logging them out.
 - A phone that's asleep may briefly show as "Not responding".
@@ -162,6 +159,10 @@ Linux and Windows. The Rust code follows the
 
 GitHub Actions builds the Mac, Windows and Linux files and attaches them, with
 checksums, to a draft release. Check it, then press **Publish**.
+
+## Security
+
+Found a security problem? Please report it privately; see [SECURITY.md](SECURITY.md).
 
 ## License
 

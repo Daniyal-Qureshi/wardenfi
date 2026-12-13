@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 //! WardenFi: a menu-bar app that logs in to your router, shows who is
-//! connected, and blocks devices by hand, by usage rules or during meetings.
+//! connected, and blocks devices by hand or during meetings.
 
 mod app_state;
 mod commands;
@@ -57,8 +57,6 @@ fn main() {
             commands::get_snapshot,
             commands::set_blocked,
             commands::set_speed_limit,
-            commands::get_rules,
-            commands::save_rules,
             commands::get_whitelist,
             commands::set_whitelisted,
             commands::get_log,

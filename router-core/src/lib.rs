@@ -1,7 +1,7 @@
-//! Core logic for WardenFi: router adapters, session keep-alive and usage rules.
+//! Core logic for WardenFi: router adapters, session keep-alive and meeting schedules.
 //!
 //! Every router brand is an adapter implementing [`Router`]. The app and CLI only
-//! talk to the trait, so adding a brand never touches the UI or the rules engine.
+//! talk to the trait, so adding a brand never touches the UI or the meeting logic.
 
 pub mod detect;
 #[cfg(any(test, feature = "fake"))]
@@ -9,7 +9,6 @@ pub mod fake;
 pub mod huawei;
 pub mod presence;
 pub mod router;
-pub mod rules;
 pub mod schedule;
 pub mod session;
 

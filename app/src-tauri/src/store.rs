@@ -1,16 +1,14 @@
 //! What the app keeps between launches:
 //! - the router login, in the system Keychain;
-//! - settings (rules, trusted devices, meetings), in `settings.json`;
+//! - settings (trusted devices, meetings), in `settings.json`;
 //! - blocks the app applied itself, in `runtime.json`, so a crash or force-quit
 //!   never leaves a device blocked forever.
 
-use crate::app_state::{self, AppState, MeetingKey, MeetingRun, Paths, SavedLogin};
+use crate::app_state::{AppState, MeetingKey, MeetingRun, Paths, SavedLogin};
 use chrono::{DateTime, Local};
-use router_core::rules::{Rule, RuleAction};
 use router_core::schedule::Meeting;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use std::time::{Duration, Instant};
 
 const KEYCHAIN_SERVICE: &str = "wardenfi";
 const KEYCHAIN_ACCOUNT: &str = "router-login";
@@ -53,7 +51,7 @@ struct Settings {
     /// Missing in files written before versioning; treated as version 1.
     #[serde(default)]
     version: u32,
-    rules: Option<Vec<Rule>>,
+    /// Trusted devices. Files from early builds may also hold `rules`, which is ignored.
     #[serde(default)]
     whitelist: Vec<String>,
     #[serde(default)]
@@ -68,8 +66,6 @@ struct Runtime {
     /// Unix end time of a "Start meeting now" meeting.
     now_until: Option<i64>,
     suppressed: Option<u32>,
-    #[serde(default)]
-    penalties: Vec<SavedPenalty>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -79,14 +75,6 @@ struct SavedRun {
     until: String,
     blocked: Vec<String>,
     allowed: Vec<String>,
-}
-
-#[derive(Serialize, Deserialize)]
-struct SavedPenalty {
-    mac: String,
-    action: RuleAction,
-    /// Unix time the block or limit ends.
-    until: u64,
 }
 
 /// Write via a temporary file so a crash mid-write can't corrupt the file.
@@ -111,14 +99,10 @@ pub async fn save_settings(state: &AppState) {
     let Some(paths) = state.paths.get() else {
         return;
     };
-    let settings = {
-        let engine = state.engine.lock().await;
-        Settings {
-            version: FORMAT_VERSION,
-            rules: Some(engine.rules.clone()),
-            whitelist: engine.whitelist.iter().cloned().collect(),
-            meetings: state.meetings.lock().await.clone(),
-        }
+    let settings = Settings {
+        version: FORMAT_VERSION,
+        whitelist: state.trusted.lock().await.iter().cloned().collect(),
+        meetings: state.meetings.lock().await.clone(),
     };
     if let Ok(json) = serde_json::to_string_pretty(&settings) {
         write_atomic(&paths.settings, &json);
@@ -131,20 +115,6 @@ pub async fn save_runtime(state: &AppState) {
     let Some(paths) = state.paths.get() else {
         return;
     };
-    let now = Instant::now();
-    let unix = app_state::now_unix();
-    let penalties = state
-        .engine
-        .lock()
-        .await
-        .penalties(now)
-        .into_iter()
-        .map(|(mac, action, left)| SavedPenalty {
-            mac,
-            action,
-            until: unix + left.as_secs(),
-        })
-        .collect();
     let runtime = {
         let control = state.meeting.lock().await;
         Runtime {
@@ -158,7 +128,6 @@ pub async fn save_runtime(state: &AppState) {
             }),
             now_until: control.now_until.map(|t| t.timestamp()),
             suppressed: control.suppressed,
-            penalties,
         }
     };
     let Ok(json) = serde_json::to_string_pretty(&runtime) else {
@@ -184,20 +153,8 @@ pub fn load_all(state: &AppState, paths: Paths) {
         }
         return;
     }
-    let now = Instant::now();
-    let unix = app_state::now_unix();
-
-    if let Ok(mut engine) = state.engine.try_lock() {
-        if let Some(rules) = settings.rules {
-            engine.rules = rules;
-        }
-        engine.whitelist.extend(settings.whitelist);
-        // Expired penalties come back with no time left and are lifted on the
-        // first poll after login.
-        for p in runtime.penalties {
-            let left = Duration::from_secs(p.until.saturating_sub(unix));
-            engine.restore_penalty(p.mac, p.action, left, now);
-        }
+    if let Ok(mut trusted) = state.trusted.try_lock() {
+        trusted.extend(settings.whitelist);
     }
     if let Ok(mut meetings) = state.meetings.try_lock() {
         *meetings = settings.meetings;
@@ -285,12 +242,26 @@ mod tests {
         let paths = temp_paths("settings");
         let (state, _) = testutil::logged_in().await;
         load_all(&state, copy(&paths));
-        state.engine.lock().await.whitelist.insert(PHONE.into());
+        state.trusted.lock().await.insert(PHONE.into());
         save_settings(&state).await;
 
         let (fresh, _) = testutil::logged_in().await;
         load_all(&fresh, copy(&paths));
-        assert!(fresh.engine.lock().await.whitelist.contains(PHONE));
+        assert!(fresh.trusted.lock().await.contains(PHONE));
+    }
+
+    /// Early builds also saved usage rules, which are gone; the rest must still load.
+    #[tokio::test]
+    async fn settings_with_old_rules_still_load() {
+        let paths = temp_paths("old-rules");
+        std::fs::create_dir_all(paths.settings.parent().expect("parent")).expect("dir");
+        let old = r#"{"version": 1, "rules": [{"id": 1, "name": "Heavy downloader"}],
+                      "whitelist": ["aa:aa:aa:aa:aa:01"], "meetings": []}"#;
+        std::fs::write(&paths.settings, old).expect("write");
+
+        let (state, _) = testutil::logged_in().await;
+        load_all(&state, copy(&paths));
+        assert!(state.trusted.lock().await.contains(PHONE));
     }
 
     #[tokio::test]
@@ -302,7 +273,7 @@ mod tests {
 
         let (state, _) = testutil::logged_in().await;
         load_all(&state, copy(&paths));
-        assert!(state.engine.lock().await.whitelist.is_empty());
+        assert!(state.trusted.lock().await.is_empty());
         save_settings(&state).await; // must not overwrite
         assert_eq!(std::fs::read_to_string(&paths.settings).unwrap(), newer);
     }

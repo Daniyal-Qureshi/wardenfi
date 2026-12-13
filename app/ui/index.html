@@ -68,8 +68,8 @@
         <div class="card span-2">
           <h2>Devices <span class="muted small">online first · updates every 2s</span></h2>
           <p id="no-speed-note" class="note" hidden>
-            This router doesn't report per-device speed, so the speed columns are empty and the auto
-            rules can't trigger. Blocking works.
+            This router doesn't report per-device speed, so the speed columns are empty. Blocking
+            works.
           </p>
           <table>
             <thead>
@@ -85,48 +85,6 @@
             </thead>
             <tbody id="devices"></tbody>
           </table>
-        </div>
-
-        <div class="card">
-          <h2>Auto rules</h2>
-          <div id="rules"></div>
-          <details>
-            <summary>Add rule</summary>
-            <form id="rule-form" class="rule-form">
-              <input id="r-name" placeholder="Rule name" required />
-              <div class="row">
-                <span>If</span>
-                <select id="r-metric">
-                  <option value="down_rate">download speed (Mbps)</option>
-                  <option value="total_bytes">total data (GB)</option>
-                </select>
-                <span>&ge;</span>
-                <input id="r-threshold" type="number" step="0.1" min="0" value="5" class="short" />
-              </div>
-              <div class="row">
-                <span>for</span
-                ><input id="r-for" type="number" min="0" value="60" class="short" /><span
-                  >seconds,</span
-                >
-              </div>
-              <div class="row">
-                <select id="r-action">
-                  <option value="block">block it</option>
-                  <option value="limit">limit it to</option>
-                </select>
-                <input id="r-kbps" type="number" min="64" value="512" class="short" /><span
-                  >kbps</span
-                >
-              </div>
-              <div class="row">
-                <span>for</span
-                ><input id="r-duration" type="number" min="1" value="10" class="short" /><span
-                  >minutes</span
-                >
-              </div>
-              <button type="submit">Add rule</button>
-            </form>
-          </details>
         </div>
 
         <div class="card span-2">
@@ -145,7 +103,7 @@
           <div id="meetings"></div>
           <details>
             <summary>Add meeting schedule</summary>
-            <form id="meeting-form" class="rule-form">
+            <form id="meeting-form" class="item-form">
               <input id="m-name" placeholder="Name, e.g. Daily standup" required />
               <div class="row" id="m-days">
                 <label class="day"><input type="checkbox" value="1" checked />Mon</label>

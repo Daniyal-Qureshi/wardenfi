@@ -1,12 +1,11 @@
-//! The background loop: log in, poll the router, apply rules and meetings,
+//! The background loop: log in, poll the router, run meetings,
 //! and push a snapshot to the UI. Also logging in and quitting cleanly.
 
 use crate::app_state::{AppState, MeetingKey, SavedLogin};
 use crate::{meeting, presence, store, tray};
 use chrono::Local;
-use router_core::rules::{Command, RuleAction};
 use router_core::session::{Credentials, Session};
-use router_core::RouterError;
+use router_core::{Device, RouterError};
 use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -164,31 +163,7 @@ async fn tick(app: &AppHandle, state: &AppState) -> Tick {
         }
     };
 
-    // Rules must never block the computer this app runs on.
-    if let Some(ip) = state.this_ip.lock().await.clone() {
-        if let Some(me) = devices
-            .iter()
-            .find(|d| d.ip.as_deref() == Some(ip.as_str()))
-        {
-            state.engine.lock().await.whitelist.insert(me.mac.clone());
-        }
-    }
-
-    let decisions = state.engine.lock().await.evaluate(&devices, Instant::now());
-    for d in decisions {
-        let (label, result) = match d.command {
-            Command::Block => ("auto-block", session.set_blocked(&d.mac, true).await),
-            Command::Unblock => ("auto-unblock", session.set_blocked(&d.mac, false).await),
-            Command::Limit(k) => ("auto-limit", session.set_speed_limit(&d.mac, Some(k)).await),
-            Command::Unlimit => ("auto-unlimit", session.set_speed_limit(&d.mac, None).await),
-        };
-        let reason = match &result {
-            Ok(()) => d.reason.clone(),
-            Err(e) => format!("{} (failed: {e})", d.reason),
-        };
-        state.push_log(&d.mac, label, &reason, result.is_ok()).await;
-    }
-
+    trust_this_computer(state, &devices).await;
     if meeting::step(state, session, &devices, Local::now()).await {
         // Pop up the panel so the user can allow anyone who should stay online.
         tray::show_panel_near_menu_bar(app);
@@ -204,7 +179,26 @@ async fn tick(app: &AppHandle, state: &AppState) -> Tick {
     Tick::Ok
 }
 
-/// Lift every block and limit the app applied by itself (meetings and rules).
+/// Remember the computer the app runs on as trusted (★). Meetings already skip
+/// it by IP address, but its MAC address stays the same if the IP can't be
+/// worked out later, for example behind a VPN.
+async fn trust_this_computer(state: &AppState, devices: &[Device]) {
+    let Some(ip) = state.this_ip.lock().await.clone() else {
+        return;
+    };
+    let Some(me) = devices
+        .iter()
+        .find(|d| d.ip.as_deref() == Some(ip.as_str()))
+    else {
+        return;
+    };
+    let newly_trusted = state.trusted.lock().await.insert(me.mac.clone());
+    if newly_trusted {
+        store::save_settings(state).await;
+    }
+}
+
+/// Lift every block the app applied by itself (meetings).
 /// Ones the router refuses stay recorded, so the next launch tries again.
 pub async fn release_app_blocks(state: &AppState) {
     let guard = state.session.read().await;
@@ -224,23 +218,6 @@ pub async fn release_app_blocks(state: &AppState) {
         control.now_until = None;
     }
 
-    let penalties = state.engine.lock().await.take_penalties();
-    for (mac, action) in penalties {
-        let r = match action {
-            RuleAction::Block => session.set_blocked(&mac, false).await,
-            RuleAction::Limit { .. } => session.set_speed_limit(&mac, None).await,
-        };
-        state
-            .push_log(&mac, "auto-unblock", "app stopped", r.is_ok())
-            .await;
-        if r.is_err() {
-            state
-                .engine
-                .lock()
-                .await
-                .restore_penalty(mac, action, Duration::ZERO, Instant::now());
-        }
-    }
     drop(guard);
     store::save_runtime(state).await;
 }
@@ -259,9 +236,28 @@ pub fn quit(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use crate::testutil;
+    use super::trust_this_computer;
+    use crate::testutil::{self, PHONE};
     use router_core::RouterError;
     use std::sync::atomic::Ordering;
+
+    #[tokio::test]
+    async fn the_computer_running_the_app_is_trusted_automatically() {
+        let (state, _) = testutil::logged_in().await;
+        *state.this_ip.lock().await = Some("192.168.100.10".into()); // the phone's IP
+        let devices = {
+            let guard = state.session.read().await;
+            guard
+                .as_ref()
+                .expect("session")
+                .devices()
+                .await
+                .expect("devices")
+        };
+        trust_this_computer(&state, &devices).await;
+        assert!(state.trusted.lock().await.contains(PHONE));
+        assert_eq!(state.trusted.lock().await.len(), 1);
+    }
 
     /// If the router logs us out and then rejects the password, the session
     /// reports `Auth` (which stops polling) instead of retrying forever and

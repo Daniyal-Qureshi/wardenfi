@@ -58,7 +58,7 @@ router**, because every brand's admin panel works differently.
 
 ## Changing the app
 
-- App logic that talks to the router (meetings, rules, saving state) can be
+- App logic that talks to the router (meetings, saving state) can be
   tested with the fake router in `router-core/src/fake.rs`. See the tests in
   `app/src-tauri/src/meeting.rs` and `store.rs`.
 - If you change the format of `settings.json` or `runtime.json`, bump

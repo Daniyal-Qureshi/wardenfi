@@ -3,7 +3,6 @@
 use crate::app_state::{AppState, LogEntry, MeetingKey, SavedLogin, Snapshot};
 use crate::{poll, store, tray};
 use chrono::Local;
-use router_core::rules::Rule;
 use router_core::schedule::Meeting;
 use router_core::Brand;
 use tauri::{AppHandle, State};
@@ -82,7 +81,6 @@ pub async fn set_blocked(state: State<'_, AppState>, mac: String, blocked: bool)
             .map_err(|e| e.to_string())
     };
     if result.is_ok() {
-        state.engine.lock().await.clear(&mac);
         // A manual choice wins over a running meeting: unblocked stays allowed,
         // blocked stays blocked after the meeting ends.
         let mut control = state.meeting.lock().await;
@@ -117,9 +115,6 @@ pub async fn set_speed_limit(
             .await
             .map_err(|e| e.to_string())
     };
-    if result.is_ok() {
-        state.engine.lock().await.clear(&mac);
-    }
     let action = match kbps {
         Some(k) => format!("limit {k} kbps"),
         None => "remove limit".into(),
@@ -132,37 +127,18 @@ pub async fn set_speed_limit(
 }
 
 #[tauri::command]
-pub async fn get_rules(state: State<'_, AppState>) -> CmdResult<Vec<Rule>> {
-    Ok(state.engine.lock().await.rules.clone())
-}
-
-#[tauri::command]
-pub async fn save_rules(state: State<'_, AppState>, rules: Vec<Rule>) -> CmdResult {
-    state.engine.lock().await.rules = rules;
-    store::save_settings(&state).await;
-    Ok(())
-}
-
-#[tauri::command]
 pub async fn get_whitelist(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
-    Ok(state
-        .engine
-        .lock()
-        .await
-        .whitelist
-        .iter()
-        .cloned()
-        .collect())
+    Ok(state.trusted.lock().await.iter().cloned().collect())
 }
 
 #[tauri::command]
 pub async fn set_whitelisted(state: State<'_, AppState>, mac: String, on: bool) -> CmdResult {
     {
-        let mut engine = state.engine.lock().await;
+        let mut trusted = state.trusted.lock().await;
         if on {
-            engine.whitelist.insert(mac);
+            trusted.insert(mac);
         } else {
-            engine.whitelist.remove(&mac);
+            trusted.remove(&mac);
         }
     }
     store::save_settings(&state).await;

@@ -6,7 +6,6 @@ const SCRIPTS = ["common.js", "main.js"];
 
 function backend(fields = {}) {
   return {
-    get_rules: [],
     get_meetings: [],
     get_whitelist: [],
     get_log: [],
@@ -86,6 +85,15 @@ test("this computer can't be blocked from the app", async () => {
   assert.ok(macs.includes("aa:aa:aa:aa:aa:01"));
 });
 
+test("this computer's star is on and can't be switched off", async () => {
+  const page = await openPage("index.html", SCRIPTS, backend());
+  const star = page.document.querySelector('[data-act="trust"][data-mac="aa:aa:aa:aa:aa:02"]');
+  assert.ok(star.classList.contains("on"));
+  assert.equal(star.disabled, true);
+  const other = page.document.querySelector('[data-act="trust"][data-mac="aa:aa:aa:aa:aa:01"]');
+  assert.equal(other.disabled, false);
+});
+
 test("Block asks the backend to block that device", async () => {
   const page = await openPage("index.html", SCRIPTS, backend({ set_blocked: null }));
   page.document.querySelector('[data-act="block"][data-mac="aa:aa:aa:aa:aa:01"]').click();
@@ -128,23 +136,6 @@ test("device names from the network can't inject HTML", async () => {
   assert.ok(page.$("devices").textContent.includes(EVIL_NAME), "shown as text");
   assert.ok(page.$("m-devices").textContent.includes(EVIL_NAME), "meeting picker too");
   assert.ok(page.$("log").textContent.includes(EVIL_NAME), "activity log too");
-});
-
-test("a new rule converts Mbps to bytes per second", async () => {
-  const page = await openPage("index.html", SCRIPTS, backend({ save_rules: null }));
-  page.$("r-name").value = "Big downloads";
-  page.$("r-metric").value = "down_rate";
-  page.$("r-threshold").value = "5";
-  page.$("r-for").value = "30";
-  page.$("r-action").value = "block";
-  page.$("r-duration").value = "10";
-  page.submit(page.$("rule-form"));
-  await settle();
-  const [rule] = page.callsTo("save_rules")[0].args.rules;
-  assert.equal(rule.threshold, 625000);
-  assert.deepEqual(rule.action, { type: "block" });
-  assert.equal(rule.duration_mins, 10);
-  assert.match(page.$("rules").textContent, /download ≥ 5\.0 Mbps for 30s → block for 10 min/);
 });
 
 test("a meeting needs at least one day", async () => {

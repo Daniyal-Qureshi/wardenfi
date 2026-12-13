@@ -56,6 +56,9 @@ the router's admin page under **Security → MAC Filter**.
 
 Have a different router? See CONTRIBUTING.md for how to add one.
 
+Found a security problem? Please report it privately, as described in
+SECURITY.md.
+
 ### What's in it
 
 - Every device on your network, with names you can change, its connection
@@ -65,8 +68,7 @@ Have a different router? See CONTRIBUTING.md for how to add one.
   WardenFi won't let you block the computer it runs on.
 - Meeting mode: block everyone (or only chosen devices) at set times each week
   or right now for 30, 60 or 90 minutes, and allow people back with one click.
-- Usage rules, such as "block for 10 minutes if it downloads above 5 Mbps for 30
-  seconds", for routers that report speeds (the HG8546M doesn't).
+  Trusted devices (★) and the computer running WardenFi are never blocked.
 - Stays logged in to the router, and steps aside for 2 minutes when someone else
   opens the router's admin page, instead of fighting over the single login.
 - Lifts its own blocks when you quit, and after a crash on the next launch.
@@ -74,8 +76,7 @@ Have a different router? See CONTRIBUTING.md for how to add one.
 ### Known limitations
 
 - Only one router model is supported so far.
-- The HG8546M doesn't report per-device speed or data use, so speeds show "—"
-  and usage rules can't fire on it.
+- The HG8546M doesn't report per-device speed or data use, so speeds show "—".
 - **Windows and Linux builds are new.** Their tests pass and the Linux app
   installs and starts on a clean Ubuntu, but so far only the Mac app has been
   tried on a real router.

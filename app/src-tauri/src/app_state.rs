@@ -1,7 +1,6 @@
 //! Shared app state, the snapshot sent to the UI, and the activity log.
 
 use chrono::{DateTime, Local};
-use router_core::rules::RuleEngine;
 use router_core::schedule::Meeting;
 use router_core::session::Session;
 use router_core::{Brand, Capabilities, Device};
@@ -18,7 +17,8 @@ const MAX_LOG: usize = 500;
 
 pub struct Inner {
     pub session: RwLock<Option<Session>>,
-    pub engine: Mutex<RuleEngine>,
+    /// Trusted devices (★): meetings never block them.
+    pub trusted: Mutex<HashSet<String>>,
     pub devices: Mutex<Vec<Device>>,
     pub log: Mutex<Vec<LogEntry>>,
     pub status: Mutex<String>,
@@ -36,7 +36,7 @@ pub struct Inner {
 }
 
 pub struct Paths {
-    /// Rules, trusted devices and meeting schedules.
+    /// Trusted devices and meeting schedules.
     pub settings: PathBuf,
     /// Blocks the app applied itself, so they can be lifted after a crash.
     pub runtime: PathBuf,
@@ -57,7 +57,7 @@ impl AppState {
     pub fn new() -> Self {
         Self(Arc::new(Inner {
             session: RwLock::new(None),
-            engine: Mutex::new(RuleEngine::with_defaults()),
+            trusted: Mutex::new(HashSet::new()),
             devices: Mutex::new(Vec::new()),
             log: Mutex::new(Vec::new()),
             status: Mutex::new("Not logged in".into()),

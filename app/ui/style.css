@@ -242,7 +242,7 @@ tr.blocked td {
   color: var(--warn);
 }
 
-.rule {
+.item {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -250,7 +250,7 @@ tr.blocked td {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
-.rule p {
+.item p {
   margin: 0;
 }
 details {
@@ -260,7 +260,7 @@ summary {
   cursor: pointer;
   color: var(--accent);
 }
-.rule-form {
+.item-form {
   display: flex;
   flex-direction: column;
   gap: 8px;

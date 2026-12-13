@@ -1,6 +1,7 @@
 # Builds WardenFi for macOS, Windows and Linux when a version tag is pushed
 # (e.g. `git tag v0.1.0 && git push origin v0.1.0`) and attaches the files to a
-# draft GitHub release. Review the draft, then press "Publish".
+# draft GitHub release. Review the draft, then press "Publish". Pushing the
+# same tag again before publishing refreshes the draft instead.
 
 name: Release
 
@@ -36,8 +37,15 @@ jobs:
             found { print }
           ' CHANGELOG.md > notes.md
           test -s notes.md || { echo "::error::No CHANGELOG.md section for ${TAG#v}"; exit 1; }
-      - name: Create draft
-        run: gh release create "$TAG" --draft --title "WardenFi ${TAG#v}" --notes-file notes.md
+      - name: Create the draft, or refresh one that wasn't published yet
+        run: |
+          if gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -q true; then
+            # Re-running a tag: replace the draft's notes; the builds below
+            # overwrite its files.
+            gh release edit "$TAG" --title "WardenFi ${TAG#v}" --notes-file notes.md
+          else
+            gh release create "$TAG" --draft --title "WardenFi ${TAG#v}" --notes-file notes.md
+          fi
 
   build:
     name: Build (${{ matrix.name }})
