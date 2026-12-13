@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = ["router-core", "cli", "app/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Menu-bar app that logs in to your router, shows who is connected and blocks devices"
+
+[workspace.dependencies]
+router-core = { path = "router-core" }
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"] }
+reqwest = { version = "0.12", features = ["json", "cookies"] }
+
+# Lints from the Google Rust style guide (https://google.github.io/styleguide/rustguide.html).
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+borrowed_box = "warn"
+ptr_arg = "warn"
+should_implement_trait = "warn"
+new_without_default = "warn"
+wrong_self_convention = "warn"
+len_without_is_empty = "warn"

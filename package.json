@@ -1,0 +1,20 @@
+{
+  "name": "wardenfi-ui",
+  "private": true,
+  "description": "Format, lint and test tooling for WardenFi's web UI (app/ui). The app itself has no build step.",
+  "license": "MIT",
+  "scripts": {
+    "format": "prettier --write app/ui",
+    "format:check": "prettier --check app/ui",
+    "lint": "eslint app/ui",
+    "test": "node --test \"app/ui/tests/*.test.mjs\"",
+    "check": "npm run format:check && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.10.2"
+  }
+}

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WardenFi</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Login -->
+    <section id="login-view" class="center" hidden>
+      <form id="login-form" class="card login">
+        <h1>WardenFi</h1>
+        <p class="muted">
+          Log in to your router's admin panel. You stay logged in until you log out.
+        </p>
+
+        <label
+          >Router admin address
+          <div class="row">
+            <input id="url" value="http://192.168.100.1" required />
+            <button type="button" id="detect-btn" class="ghost">Detect</button>
+          </div>
+        </label>
+        <label
+          >Router brand
+          <select id="brand">
+            <option value="huawei">Huawei (HG8546M and similar fiber modems)</option>
+          </select>
+        </label>
+        <label>Admin username <input id="username" value="admin" autocomplete="username" /></label>
+        <label
+          >Admin password <input id="password" type="password" autocomplete="current-password"
+        /></label>
+        <label class="check"
+          ><input id="remember" type="checkbox" checked /> Stay logged in (saved in Keychain)</label
+        >
+
+        <p id="login-error" class="error" hidden></p>
+        <button type="submit" id="login-btn">Log in</button>
+      </form>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dash-view" hidden>
+      <header class="topbar">
+        <div>
+          <strong>WardenFi</strong>
+          <span id="brand-label" class="pill"></span>
+          <span id="status" class="muted"></span>
+        </div>
+        <div class="totals">
+          <span>↓ <b id="total-down">0</b></span>
+          <span>↑ <b id="total-up">0</b></span>
+          <span><b id="device-count">0</b> devices</span>
+          <button id="logout-btn" class="ghost">Log out</button>
+        </div>
+      </header>
+
+      <div id="meeting-banner" class="meeting-banner" hidden>
+        <span
+          >🔕 <b id="mb-name"></b> until <b id="mb-until"></b>: <span id="mb-count"></span
+        ></span>
+        <button class="small ghost" id="mb-end">End meeting</button>
+      </div>
+
+      <main class="grid">
+        <div class="card span-2">
+          <h2>Devices <span class="muted small">online first · updates every 2s</span></h2>
+          <p id="no-speed-note" class="note" hidden>
+            This router doesn't report per-device speed, so the speed columns are empty and the auto
+            rules can't trigger. Blocking works.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th>IP / MAC</th>
+                <th class="num">Download</th>
+                <th class="num">Upload</th>
+                <th class="num">Total</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="devices"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Auto rules</h2>
+          <div id="rules"></div>
+          <details>
+            <summary>Add rule</summary>
+            <form id="rule-form" class="rule-form">
+              <input id="r-name" placeholder="Rule name" required />
+              <div class="row">
+                <span>If</span>
+                <select id="r-metric">
+                  <option value="down_rate">download speed (Mbps)</option>
+                  <option value="total_bytes">total data (GB)</option>
+                </select>
+                <span>&ge;</span>
+                <input id="r-threshold" type="number" step="0.1" min="0" value="5" class="short" />
+              </div>
+              <div class="row">
+                <span>for</span
+                ><input id="r-for" type="number" min="0" value="60" class="short" /><span
+                  >seconds,</span
+                >
+              </div>
+              <div class="row">
+                <select id="r-action">
+                  <option value="block">block it</option>
+                  <option value="limit">limit it to</option>
+                </select>
+                <input id="r-kbps" type="number" min="64" value="512" class="short" /><span
+                  >kbps</span
+                >
+              </div>
+              <div class="row">
+                <span>for</span
+                ><input id="r-duration" type="number" min="1" value="10" class="short" /><span
+                  >minutes</span
+                >
+              </div>
+              <button type="submit">Add rule</button>
+            </form>
+          </details>
+        </div>
+
+        <div class="card span-2">
+          <h2>
+            Meetings
+            <span class="muted small"
+              >devices are blocked during these times, and you get a pop-up to allow anyone</span
+            >
+          </h2>
+          <div class="row" style="margin-bottom: 10px">
+            <span class="muted">Start a meeting now:</span>
+            <button class="small ghost" data-now="30">30 min</button>
+            <button class="small ghost" data-now="60">1 hour</button>
+            <button class="small ghost" data-now="90">90 min</button>
+          </div>
+          <div id="meetings"></div>
+          <details>
+            <summary>Add meeting schedule</summary>
+            <form id="meeting-form" class="rule-form">
+              <input id="m-name" placeholder="Name, e.g. Daily standup" required />
+              <div class="row" id="m-days">
+                <label class="day"><input type="checkbox" value="1" checked />Mon</label>
+                <label class="day"><input type="checkbox" value="2" checked />Tue</label>
+                <label class="day"><input type="checkbox" value="3" checked />Wed</label>
+                <label class="day"><input type="checkbox" value="4" checked />Thu</label>
+                <label class="day"><input type="checkbox" value="5" checked />Fri</label>
+                <label class="day"><input type="checkbox" value="6" />Sat</label>
+                <label class="day"><input type="checkbox" value="0" />Sun</label>
+              </div>
+              <div class="row">
+                <span>From</span><input id="m-start" type="time" value="10:00" required />
+                <span>to</span><input id="m-end" type="time" value="10:30" required />
+              </div>
+              <div class="row">
+                <select id="m-mode">
+                  <option value="everyone_except">
+                    Block everyone except the devices ticked below
+                  </option>
+                  <option value="only_selected">Block only the devices ticked below</option>
+                </select>
+              </div>
+              <div id="m-devices" class="device-picks"></div>
+              <p class="muted small">This computer and ★ trusted devices are never blocked.</p>
+              <button type="submit">Add meeting</button>
+            </form>
+          </details>
+        </div>
+
+        <div class="card">
+          <h2>Activity</h2>
+          <ul id="log" class="log"></ul>
+        </div>
+      </main>
+    </section>
+
+    <!-- In-app dialog: the app window doesn't reliably support prompt()/alert(). -->
+    <div id="modal" class="modal" hidden>
+      <form id="modal-form" class="card modal-box">
+        <h2 id="modal-title"></h2>
+        <p id="modal-text" class="muted"></p>
+        <input id="modal-input" />
+        <div class="row modal-buttons">
+          <button type="button" class="ghost" id="modal-cancel">Cancel</button>
+          <button type="submit" id="modal-ok">OK</button>
+        </div>
+      </form>
+    </div>
+
+    <script src="common.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

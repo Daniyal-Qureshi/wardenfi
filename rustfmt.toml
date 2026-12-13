@@ -1,0 +1,5 @@
+# Google Rust style guide: https://google.github.io/styleguide/rustguide.html
+max_width = 100
+# The guide also asks for these, but they need nightly rustfmt. Follow them by
+# hand: one `use` per module (imports_granularity = "Module"), lowercase hex
+# literals (hex_literal_case = "Lower"), formatted macro matchers.

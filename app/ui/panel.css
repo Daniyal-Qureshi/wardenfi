@@ -1,0 +1,132 @@
+body.panel {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.panel header,
+.panel footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+}
+.panel header {
+  border-bottom: 1px solid var(--line);
+}
+.panel footer {
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  gap: 8px;
+}
+.panel footer button {
+  flex: 1;
+}
+.count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.count b {
+  font-size: 20px;
+  line-height: 1;
+}
+.speed {
+  display: flex;
+  gap: 18px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.devices {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  flex: 1;
+}
+.devices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 14px;
+}
+.devices li:hover {
+  background: #1c2128;
+}
+.devices .who {
+  min-width: 0;
+}
+.devices .who .name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  margin-right: 6px;
+}
+.dot.blocked {
+  background: var(--danger);
+}
+.more {
+  padding: 0 14px 8px;
+  margin: 0;
+}
+.empty {
+  padding: 30px 14px;
+  text-align: center;
+}
+
+.meeting {
+  background: #2a1f12;
+  border-bottom: 1px solid #5c4320;
+  padding: 10px 14px 4px;
+}
+.meeting-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.meeting p {
+  margin: 8px 0 2px;
+}
+.meeting .devices {
+  flex: none;
+  max-height: 150px;
+  padding: 0;
+}
+.meeting .devices li {
+  padding: 6px 0;
+}
+.meeting .devices li:hover {
+  background: none;
+}
+.meeting.flash {
+  animation: flash 1.2s ease-out 2;
+}
+@keyframes flash {
+  50% {
+    background: #5c4320;
+  }
+}
+.quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.dot.idle {
+  background: var(--warn);
+}

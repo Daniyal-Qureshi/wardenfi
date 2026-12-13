@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>WardenFi</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body class="panel">
+    <header>
+      <div>
+        <strong>WardenFi</strong>
+        <div id="p-status" class="sub">Connecting…</div>
+      </div>
+      <div class="count"><b id="p-online">–</b><span class="sub">online</span></div>
+    </header>
+
+    <section id="p-meeting" class="meeting" hidden>
+      <div class="meeting-head">
+        <div>
+          <strong>🔕 <span id="p-m-name"></span></strong>
+          <div class="sub">until <span id="p-m-until"></span></div>
+        </div>
+        <button class="small ghost" data-cmd="end-meeting">End meeting</button>
+      </div>
+      <p class="sub" id="p-m-hint">
+        Blocked for this meeting. Allow anyone who needs to stay online:
+      </p>
+      <ul id="p-m-blocked" class="devices"></ul>
+    </section>
+
+    <div id="p-quick" class="quick" hidden>
+      <span class="sub">Start meeting:</span>
+      <button class="small ghost" data-meeting="30">30 min</button>
+      <button class="small ghost" data-meeting="60">1 hour</button>
+      <button class="small ghost" data-meeting="90">90 min</button>
+    </div>
+
+    <div id="p-speed" class="speed" hidden>
+      <span>↓ <b id="p-down">0</b></span>
+      <span>↑ <b id="p-up">0</b></span>
+    </div>
+
+    <ul id="p-devices" class="devices"></ul>
+    <p id="p-offline" class="sub more"></p>
+
+    <div id="p-login" class="empty" hidden>
+      <p>Not logged in to your router.</p>
+      <button data-cmd="open">Log in</button>
+    </div>
+
+    <footer>
+      <button class="ghost" data-cmd="open">Open WardenFi</button>
+      <button class="ghost" data-cmd="quit">Quit</button>
+    </footer>
+
+    <script src="common.js"></script>
+    <script src="panel.js"></script>
+  </body>
+</html>

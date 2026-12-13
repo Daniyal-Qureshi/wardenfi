@@ -1,0 +1,36 @@
+[package]
+name = "router-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[features]
+# In-memory router for other crates' tests. Never enable in release builds.
+fake = []
+
+[dependencies]
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+reqwest.workspace = true
+tokio = { workspace = true, features = ["net"] }
+
+[dev-dependencies]
+tokio.workspace = true
+# Serves the emulated router admin panels in tests/.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+# A library others build adapters against: every public item is documented.
+missing_docs = "warn"
+
+[lints.clippy]
+borrowed_box = "warn"
+ptr_arg = "warn"
+should_implement_trait = "warn"
+new_without_default = "warn"
+wrong_self_convention = "warn"
+len_without_is_empty = "warn"

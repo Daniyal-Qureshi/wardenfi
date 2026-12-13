@@ -1,0 +1,18 @@
+[package]
+name = "wardenfi-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[[bin]]
+name = "wardenfi-cli"
+path = "src/main.rs"
+
+[dependencies]
+router-core.workspace = true
+tokio.workspace = true
+clap = { version = "4", features = ["derive", "env"] }
+
+[lints]
+workspace = true
