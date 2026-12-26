@@ -1,5 +1,7 @@
 # WardenFi
 
+![WardenFi: the menu-bar panel with Block and Unblock buttons, and the main window listing every device](docs/wardenfi.png)
+
 A menu-bar app for macOS (and a system-tray app for Windows and Linux) that
 logs in to your router's admin panel, shows who is connected, and blocks
 devices: by hand, or automatically during meetings.
